@@ -13,8 +13,8 @@ class SelectionController extends Controller {
         return view('selections.index', compact('selections','buyers'));
     }
     public function create() {
-        $buyers    = Buyer::where('status','active')->get();
-        $vehicles  = Vehicle::whereIn('status',['inspected'])->with('buyer')->get();
+        $buyers    = Buyer::where('status','active')->orderBy('company_name')->get(['id','type','company_name','contact_name','buyer_code']);
+        $vehicles  = Vehicle::whereIn('status',['inspected'])->with('buyer:id,type,company_name,contact_name')->get(['id','stock_number','year','make','model','buyer_id']);
         $selection = null;
         return view('selections.form', compact('buyers','vehicles','selection'));
     }
@@ -29,8 +29,8 @@ class SelectionController extends Controller {
         return view('selections.show', compact('selection'));
     }
     public function edit(Selection $selection) {
-        $buyers   = Buyer::where('status','active')->get();
-        $vehicles = Vehicle::whereIn('status',['inspected','selected'])->with('buyer')->get();
+        $buyers   = Buyer::where('status','active')->orderBy('company_name')->get(['id','type','company_name','contact_name','buyer_code']);
+        $vehicles = Vehicle::whereIn('status',['inspected','selected'])->with('buyer:id,type,company_name,contact_name')->get(['id','stock_number','year','make','model','buyer_id']);
         return view('selections.form', compact('selection','buyers','vehicles'));
     }
     public function update(Request $req, Selection $selection) {

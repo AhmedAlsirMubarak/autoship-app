@@ -26,8 +26,8 @@ class Container extends Model {
     public function documents() { return $this->hasMany(ContainerDocument::class)->orderBy('document_type'); }
 
     public function getAvailableSlotsAttribute()
-    { return $this->max_capacity - $this->vehicles()->count(); }
+    { return $this->max_capacity - ($this->vehicles_count ?? $this->vehicles()->count()); }
 
     public function getIsFullAttribute()
-    { return $this->available_slots <= 0; }
+    { return $this->getAvailableSlotsAttribute() <= 0; }
 }

@@ -17,14 +17,9 @@ class BuyerPortalController extends Controller {
         /** @var \App\Models\User $user */
         $user      = auth()->user();
         $buyer     = $this->buyer();
-        $vehicles  = $buyer->vehicles()->with(['images','activeContainer'])->latest()->get();
-        $messages  = Message::where('to_user_id', $user->id)->where('is_read', false)->count();
-        $containers = $buyer->vehicles()
-            ->with('activeContainer')
-            ->get()
-            ->pluck('activeContainer')
-            ->flatten()
-            ->unique('id');
+        $vehicles   = $buyer->vehicles()->with(['images','activeContainer'])->latest()->get();
+        $messages   = Message::where('to_user_id', $user->id)->where('is_read', false)->count();
+        $containers = $vehicles->pluck('activeContainer')->flatten()->filter()->unique('id');
 
         return view('portal.dashboard', compact('buyer','vehicles','messages','containers'));
     }
@@ -37,27 +32,22 @@ class BuyerPortalController extends Controller {
 
     public function vehicleShow(\App\Models\Vehicle $vehicle) {
         abort_unless($vehicle->buyer_id === $this->buyer()->id, 403);
-        $vehicle->load(['images','conditionReport','activeContainer.images','statusLogs']);
+        $vehicle->load(['images','conditionReport.inspector','activeContainer','statusLogs.changedBy']);
         return view('portal.vehicle', compact('vehicle'));
     }
 
     public function containerShow(\App\Models\Container $container) {
-        $buyer = $this->buyer();
-        abort_unless(
-            $container->vehicles()->where('buyer_id', $buyer->id)->exists(),
-            403
-        );
+        $buyer      = $this->buyer();
         $myVehicles = $container->vehicles()->where('buyer_id', $buyer->id)->with('images')->get();
+        abort_if($myVehicles->isEmpty(), 403);
         $loadingList = $container->loadingLists()->latest()->first();
         return view('portal.container', compact('container','myVehicles','loadingList'));
     }
 
     public function documents() {
         $buyer = $this->buyer();
-        $containerIds = $buyer->vehicles()
-            ->join('container_vehicle', 'vehicles.id', '=', 'container_vehicle.vehicle_id')
-            ->pluck('container_vehicle.container_id')
-            ->unique();
+        $containerIds = \App\Models\Container::whereHas('vehicles', fn($q) => $q->where('buyer_id', $buyer->id))
+            ->pluck('id');
 
         $loadingLists = LoadingList::whereIn('container_id', $containerIds)
             ->with('container')

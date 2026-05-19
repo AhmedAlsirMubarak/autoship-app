@@ -28,6 +28,10 @@ class MessageController extends Controller {
         }
         return view('messages.show', ['message'=>$message->load('sender','vehicle')]);
     }
-    public function destroy(Message $message) { $message->delete(); return redirect()->route('messages.index')->with('success','Deleted.'); }
+    public function destroy(Message $message) {
+        abort_unless($message->to_user_id === auth()->id() || $message->from_user_id === auth()->id(), 403);
+        $message->delete();
+        return redirect()->route('messages.index')->with('success','Deleted.');
+    }
     public function markRead(Message $message) { $message->update(['is_read'=>true,'read_at'=>now()]); return back(); }
 }

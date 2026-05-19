@@ -13,8 +13,8 @@ class PartController extends Controller {
         return view('parts.index', compact('parts'));
     }
     public function create() {
-        $buyers   = Buyer::where('status','active')->get();
-        $vehicles = Vehicle::orderBy('stock_number')->get();
+        $buyers   = Buyer::where('status','active')->orderBy('company_name')->get(['id','type','company_name','contact_name','buyer_code']);
+        $vehicles = Vehicle::orderBy('stock_number')->get(['id','stock_number','year','make','model']);
         $part     = null;
         return view('parts.form', compact('buyers','vehicles','part'));
     }
@@ -30,8 +30,8 @@ class PartController extends Controller {
     }
     public function show(Part $part) { return view('parts.show', ['part'=>$part->load('buyer','vehicle','images')]); }
     public function edit(Part $part) {
-        $buyers   = Buyer::where('status','active')->get();
-        $vehicles = Vehicle::orderBy('stock_number')->get();
+        $buyers   = Buyer::where('status','active')->orderBy('company_name')->get(['id','type','company_name','contact_name','buyer_code']);
+        $vehicles = Vehicle::orderBy('stock_number')->get(['id','stock_number','year','make','model']);
         return view('parts.form', compact('part','buyers','vehicles'));
     }
     public function update(Request $req, Part $part) {
@@ -60,6 +60,7 @@ class PartController extends Controller {
     }
 
     public function destroyImage(Part $part, PartImage $image) {
+        abort_if($image->part_id !== $part->id, 404);
         Storage::disk('public')->delete($image->path);
         $image->delete();
         return back()->with('success', 'Photo deleted.');

@@ -94,7 +94,9 @@ class VehicleController extends Controller {
     }
 
     public function destroy(Vehicle $vehicle) {
+        $vehicle->load('images');
         $vehicle->images->each(fn($img) => Storage::disk('public')->delete($img->path));
+        $vehicle->images()->delete();
         $vehicle->delete();
         return redirect()->route('vehicles.index')->with('success','Vehicle removed.');
     }
